@@ -20,32 +20,29 @@ const createWindow = () => {
   win.setMenu(null)
 
   win.loadFile('index.html')
-
 }
 
+const dataDir = path.join(__dirname, "data")
+const filePath = path.join(dataDir, "books.json")
+
+function readBooks() {
+  if (!fileSystem.existsSync(filePath)) return []
+  const data = fileSystem.readFileSync(filePath, "utf8")
+  return data.trim() !== "" ? JSON.parse(data) : []
+}
+
+// Add book
 ipcMain.handle("add-book", (event, book) => {
-  const filePath = path.join(__dirname, "data", "books.json");
-
-  let books = [];
-
-  if (fileSystem.existsSync(filePath)) {
-
-    const data = fileSystem.readFileSync(filePath, "utf8");
-
-    if (data.trim() !== "") {
-      books = JSON.parse(data);
-    }
-  }
-
+  const books = readBooks()
   books.push(book)
-
-  fileSystem.writeFileSync(
-    filePath,
-    JSON.stringify(books, null, 2)
-  )
-
+  fileSystem.mkdirSync(dataDir, { recursive : true })
+  fileSystem.writeFileSync(filePath, JSON.stringify(books, null, 2))
   return book
+})
 
+// View library
+ipcMain.handle("view-library", () => {
+  return readBooks()
 })
 
 app.whenReady().then(() => {
